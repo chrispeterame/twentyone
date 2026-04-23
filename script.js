@@ -138,9 +138,6 @@ class BlackjackGame {
         
         this.render();
         
-        this.canSplit = this.canSplitHand(this.dealer.hand);
-        this.updateSplitButton();
-        
         if (this.dealer.isBlackjack) {
             this.dealer.status = 'blackjack';
             this.gamePhase = 'gameover';
@@ -157,9 +154,11 @@ class BlackjackGame {
             return;
         }
         
-        this.gamePhase = 'dealerTurn';
-        this.updateGameStatus('你的回合 - 请选择要牌、停止或分牌（如果可用）');
-        this.updateButtons(true);
+        this.gamePhase = 'aiTurn';
+        this.updateGameStatus('AI闲家回合...');
+        this.updateButtons(false);
+        this.currentAiIndex = 0;
+        this.processNextAi();
         this.render();
     }
     
@@ -211,11 +210,10 @@ class BlackjackGame {
         }
         
         this.dealer.status = 'stand';
-        this.gamePhase = 'aiTurn';
-        this.updateGameStatus('AI玩家回合...');
+        this.gamePhase = 'gameover';
+        this.updateGameStatus('游戏结束，正在结算...');
         this.updateButtons(false);
-        this.currentAiIndex = 0;
-        this.processNextAi();
+        this.determineWinners();
         this.render();
     }
     
@@ -259,11 +257,10 @@ class BlackjackGame {
         
         if (this.currentSplitIndex >= this.splitHands.length) {
             this.currentSplitIndex = -1;
-            this.gamePhase = 'aiTurn';
-            this.updateGameStatus('AI玩家回合...');
+            this.gamePhase = 'gameover';
+            this.updateGameStatus('游戏结束，正在结算...');
             this.updateButtons(false);
-            this.currentAiIndex = 0;
-            this.processNextAi();
+            this.determineWinners();
             return;
         }
         
@@ -282,8 +279,11 @@ class BlackjackGame {
     
     processNextAi() {
         if (this.currentAiIndex >= this.aiPlayers.length) {
-            this.gamePhase = 'gameover';
-            this.determineWinners();
+            this.gamePhase = 'dealerTurn';
+            this.updateGameStatus('你的回合 - 请选择要牌、停止或分牌（如果可用）');
+            this.canSplit = this.canSplitHand(this.dealer.hand);
+            this.updateSplitButton();
+            this.updateButtons(true);
             this.render();
             return;
         }
@@ -510,11 +510,14 @@ class BlackjackGame {
         this.render();
     }
     
-    renderCard(card, hidden = false) {
+    renderCard(card, hidden = false, isFaceDown = false) {
         const cardDiv = document.createElement('div');
-        cardDiv.className = `card ${hidden ? 'hidden' : (card.isRed ? 'red' : 'black')}`;
         
-        if (!hidden) {
+        if (hidden) {
+            cardDiv.className = 'card hidden';
+        } else {
+            cardDiv.className = `card ${card.isRed ? 'red' : 'black'} ${isFaceDown ? 'face-down' : 'face-up'}`;
+            
             const topDiv = document.createElement('div');
             topDiv.className = 'top';
             topDiv.textContent = `${card.value}${card.suit}`;
@@ -530,18 +533,26 @@ class BlackjackGame {
             cardDiv.appendChild(topDiv);
             cardDiv.appendChild(middleDiv);
             cardDiv.appendChild(bottomDiv);
+            
+            if (isFaceDown) {
+                const label = document.createElement('div');
+                label.className = 'card-label';
+                label.textContent = '暗牌';
+                cardDiv.appendChild(label);
+            }
         }
         
         return cardDiv;
     }
     
-    renderHand(handElement, hand, hideFirst = false) {
+    renderHand(handElement, hand, hideFirst = false, markFaceDown = false) {
         handElement.innerHTML = '';
         
         for (let i = 0; i < hand.length; i++) {
             const card = hand[i];
             const hidden = hideFirst && i === 1;
-            handElement.appendChild(this.renderCard(card, hidden));
+            const isFaceDown = markFaceDown && i === 1;
+            handElement.appendChild(this.renderCard(card, hidden, isFaceDown));
         }
     }
     
@@ -580,15 +591,15 @@ class BlackjackGame {
             
             dealerScoreElement.textContent = '分牌模式';
         } else {
-            const shouldHideFirstCard = this.gamePhase === 'dealerTurn' && 
-                                        this.aiPlayers.some(ai => !ai.isBlackjack && ai.status !== 'blackjack');
+            const markSecondCardAsFaceDown = (this.gamePhase === 'aiTurn' || this.gamePhase === 'dealerTurn') && this.dealer.hand.length >= 2;
             
-            this.renderHand(dealerHandElement, this.dealer.hand, shouldHideFirstCard);
+            this.renderHand(dealerHandElement, this.dealer.hand, false, markSecondCardAsFaceDown);
             
-            if (shouldHideFirstCard && this.dealer.hand.length >= 1) {
+            if (markSecondCardAsFaceDown) {
                 const visibleCard = this.dealer.hand[0];
+                const faceDownCard = this.dealer.hand[1];
                 const visibleScore = this.calculateScore([visibleCard]);
-                dealerScoreElement.textContent = `明牌点数: ${visibleScore}`;
+                dealerScoreElement.textContent = `明牌: ${visibleCard.value}${visibleCard.suit} (${visibleScore}点) | 暗牌: ${faceDownCard.value}${faceDownCard.suit} | 总计: ${this.dealer.score}点`;
             } else {
                 dealerScoreElement.textContent = `点数: ${this.dealer.score}`;
             }
