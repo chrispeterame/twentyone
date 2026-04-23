@@ -493,29 +493,28 @@ class BlackjackGame {
         const dealerScore = dealerHand.score;
         const playerScore = player.score;
         const playerBlackjack = player.isBlackjack;
+        const playerBust = playerScore > 21;
         
-        if (playerBlackjack) {
-            return 'player';
-        }
-        
-        if (dealerBust && playerScore > 21) {
+        if (dealerBust && playerBust) {
             return 'push';
         }
         
-        if (playerScore > 21) {
-            return 'dealer';
+        if (dealerScore === 21 && playerScore === 21) {
+            return 'push';
         }
         
         if (dealerBust) {
+            return 'player';
+        }
+        
+        if (playerBust) {
             return 'dealer';
         }
         
-        if (dealerScore > playerScore) {
+        if (dealerScore >= playerScore) {
             return 'dealer';
-        } else if (dealerScore < playerScore) {
-            return 'player';
         } else {
-            return 'dealer';
+            return 'player';
         }
     }
     
