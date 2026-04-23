@@ -510,11 +510,14 @@ class BlackjackGame {
         this.render();
     }
     
-    renderCard(card, hidden = false) {
+    renderCard(card, hidden = false, isFaceDown = false) {
         const cardDiv = document.createElement('div');
-        cardDiv.className = `card ${hidden ? 'hidden' : (card.isRed ? 'red' : 'black')}`;
         
-        if (!hidden) {
+        if (hidden) {
+            cardDiv.className = 'card hidden';
+        } else {
+            cardDiv.className = `card ${card.isRed ? 'red' : 'black'} ${isFaceDown ? 'face-down' : 'face-up'}`;
+            
             const topDiv = document.createElement('div');
             topDiv.className = 'top';
             topDiv.textContent = `${card.value}${card.suit}`;
@@ -530,18 +533,26 @@ class BlackjackGame {
             cardDiv.appendChild(topDiv);
             cardDiv.appendChild(middleDiv);
             cardDiv.appendChild(bottomDiv);
+            
+            if (isFaceDown) {
+                const label = document.createElement('div');
+                label.className = 'card-label';
+                label.textContent = '暗牌';
+                cardDiv.appendChild(label);
+            }
         }
         
         return cardDiv;
     }
     
-    renderHand(handElement, hand, hideFirst = false) {
+    renderHand(handElement, hand, hideFirst = false, markFaceDown = false) {
         handElement.innerHTML = '';
         
         for (let i = 0; i < hand.length; i++) {
             const card = hand[i];
             const hidden = hideFirst && i === 1;
-            handElement.appendChild(this.renderCard(card, hidden));
+            const isFaceDown = markFaceDown && i === 1;
+            handElement.appendChild(this.renderCard(card, hidden, isFaceDown));
         }
     }
     
@@ -580,12 +591,15 @@ class BlackjackGame {
             
             dealerScoreElement.textContent = '分牌模式';
         } else {
-            this.renderHand(dealerHandElement, this.dealer.hand, false);
+            const markSecondCardAsFaceDown = (this.gamePhase === 'aiTurn' || this.gamePhase === 'dealerTurn') && this.dealer.hand.length >= 2;
             
-            if ((this.gamePhase === 'aiTurn' || this.gamePhase === 'dealerTurn') && this.dealer.hand.length >= 2) {
+            this.renderHand(dealerHandElement, this.dealer.hand, false, markSecondCardAsFaceDown);
+            
+            if (markSecondCardAsFaceDown) {
                 const visibleCard = this.dealer.hand[0];
+                const faceDownCard = this.dealer.hand[1];
                 const visibleScore = this.calculateScore([visibleCard]);
-                dealerScoreElement.textContent = `点数: ${this.dealer.score} (明牌: ${visibleScore}，第二张是暗牌但你能看到)`;
+                dealerScoreElement.textContent = `明牌: ${visibleCard.value}${visibleCard.suit} (${visibleScore}点) | 暗牌: ${faceDownCard.value}${faceDownCard.suit} | 总计: ${this.dealer.score}点`;
             } else {
                 dealerScoreElement.textContent = `点数: ${this.dealer.score}`;
             }
