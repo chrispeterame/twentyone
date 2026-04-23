@@ -396,7 +396,7 @@ class BlackjackGame {
                 let handPushes = 0;
                 
                 for (let ai of this.aiPlayers) {
-                    const aiResult = this.compareHands(splitHand, ai, dealerBust);
+                    const aiResult = this.compareHands(splitHand, ai);
                     aiResults.push({ ai: ai, result: aiResult });
                     
                     if (aiResult === 'dealer') {
@@ -439,7 +439,7 @@ class BlackjackGame {
             const aiResults = [];
             
             for (let ai of this.aiPlayers) {
-                const aiResult = this.compareHands(this.dealer, ai, dealerBust);
+                const aiResult = this.compareHands(this.dealer, ai);
                 aiResults.push({ ai: ai, result: aiResult });
                 
                 if (aiResult === 'dealer') {
@@ -489,10 +489,10 @@ class BlackjackGame {
         document.getElementById('total-games').textContent = this.totalGames;
     }
     
-    compareHands(dealerHand, player, dealerBust) {
+    compareHands(dealerHand, player) {
         const dealerScore = dealerHand.score;
         const playerScore = player.score;
-        const playerBlackjack = player.isBlackjack;
+        const dealerBust = dealerScore > 21;
         const playerBust = playerScore > 21;
         
         if (dealerBust && playerBust) {
