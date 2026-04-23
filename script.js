@@ -15,6 +15,10 @@ class BlackjackGame {
         this.splitHands = [];
         this.currentSplitIndex = -1;
         
+        this.totalWins = 0;
+        this.totalLosses = 0;
+        this.totalGames = 0;
+        
         this.init();
     }
     
@@ -378,6 +382,8 @@ class BlackjackGame {
         const dealerBlackjack = this.dealer.isBlackjack;
         
         let result = '';
+        let totalRoundWins = 0;
+        let totalRoundLosses = 0;
         
         if (this.splitHands.length > 0) {
             for (let i = 0; i < this.splitHands.length; i++) {
@@ -390,8 +396,10 @@ class BlackjackGame {
                     
                     if (aiResult === 'dealer') {
                         ai.status = 'lose';
+                        totalRoundWins++;
                     } else if (aiResult === 'player') {
                         ai.status = 'win';
+                        totalRoundLosses++;
                     } else {
                         ai.status = 'push';
                     }
@@ -401,12 +409,15 @@ class BlackjackGame {
                 if (splitHand.status === 'bust') {
                     handResult = `第${i + 1}手牌爆牌，输了！`;
                     splitHand.result = 'lose';
+                    totalRoundLosses += this.aiPlayers.length;
                 } else if (dealerBlackjack) {
-                    handResult = `第${i + 1}手牌：庄家Blackjack，你输了！`;
-                    splitHand.result = 'lose';
+                    handResult = `第${i + 1}手牌：庄家Blackjack，你赢了！`;
+                    splitHand.result = 'win';
+                    totalRoundWins += this.aiPlayers.length;
                 } else if (dealerBust) {
                     handResult = `第${i + 1}手牌：AI爆牌，你赢了！`;
                     splitHand.result = 'win';
+                    totalRoundWins += this.aiPlayers.length;
                 } else {
                     const wins = aiResults.filter(r => r.result === 'dealer').length;
                     const losses = aiResults.filter(r => r.result === 'player').length;
@@ -421,8 +432,10 @@ class BlackjackGame {
         } else {
             if (dealerBlackjack) {
                 result = 'Blackjack！';
+                totalRoundWins = this.aiPlayers.length;
             } else if (dealerBust) {
                 result = '你爆牌了，所有AI赢！';
+                totalRoundLosses = this.aiPlayers.length;
             } else {
                 const aiResults = [];
                 
@@ -432,8 +445,10 @@ class BlackjackGame {
                     
                     if (aiResult === 'dealer') {
                         ai.status = 'lose';
+                        totalRoundWins++;
                     } else if (aiResult === 'player') {
                         ai.status = 'win';
+                        totalRoundLosses++;
                     } else {
                         ai.status = 'push';
                     }
@@ -447,7 +462,25 @@ class BlackjackGame {
             }
         }
         
+        this.totalGames++;
+        this.totalWins += totalRoundWins;
+        this.totalLosses += totalRoundLosses;
+        
+        this.updateStats();
+        
+        if (this.totalGames === 5) {
+            setTimeout(() => {
+                alert('庄家总是输少赢多，我们作为闲家，几乎不可能从赌场盈利。');
+            }, 500);
+        }
+        
         this.updateGameStatus(result);
+    }
+    
+    updateStats() {
+        document.getElementById('total-wins').textContent = this.totalWins;
+        document.getElementById('total-losses').textContent = this.totalLosses;
+        document.getElementById('total-games').textContent = this.totalGames;
     }
     
     compareHands(dealerHand, player, dealerBust) {
