@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>21点扑克游戏</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="warning">不要在现实中赌博</div>
+    
+    <div class="container">
+        <h1>21点扑克游戏</h1>
+        
+        <div class="game-info">
+            <p class="dealer-info">你是庄家，与AI对抗</p>
+            <button id="new-game" class="btn btn-primary">新游戏</button>
+        </div>
+        
+        <div class="ai-management">
+            <h3>AI玩家管理</h3>
+            <button id="add-ai" class="btn btn-success">添加AI</button>
+            <div id="ai-list" class="ai-list"></div>
+        </div>
+        
+        <div class="game-area">
+            <div id="ai-players" class="ai-players"></div>
+            
+            <div class="dealer-area" id="dealer-area">
+                <h3>庄家 (你)</h3>
+                <div class="hand" id="dealer-hand"></div>
+                <div class="score" id="dealer-score">点数: 0</div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button id="hit" class="btn btn-action">要牌 (Hit)</button>
+            <button id="stand" class="btn btn-action">停止 (Stand)</button>
+            <button id="split" class="btn btn-action" disabled>分牌 (Split)</button>
+        </div>
+        
+        <div class="game-status" id="game-status"></div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html>
