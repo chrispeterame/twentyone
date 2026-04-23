@@ -85,6 +85,10 @@ h1 {
     color: #ff4444;
 }
 
+.total-pushes strong {
+    color: #ffc107;
+}
+
 .total-games strong {
     color: #ff9800;
 }
