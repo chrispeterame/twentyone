@@ -9,6 +9,7 @@ body {
     background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
     min-height: 100vh;
     color: #333;
+    padding-top: 50px;
 }
 
 .warning {
@@ -20,6 +21,11 @@ body {
     font-weight: bold;
     box-shadow: 0 2px 10px rgba(255, 68, 68, 0.5);
     animation: pulse 2s infinite;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
 }
 
 @keyframes pulse {
@@ -62,6 +68,29 @@ h1 {
     color: white;
     font-size: 18px;
     font-weight: bold;
+}
+
+.stats-info {
+    display: flex;
+    gap: 20px;
+    color: white;
+    font-size: 16px;
+}
+
+.total-wins strong {
+    color: #4caf50;
+}
+
+.total-losses strong {
+    color: #ff4444;
+}
+
+.total-pushes strong {
+    color: #ffc107;
+}
+
+.total-games strong {
+    color: #ff9800;
 }
 
 .btn {
@@ -302,6 +331,44 @@ h1 {
     color: white;
     font-size: 36px;
     font-weight: bold;
+}
+
+.card.face-down {
+    background: linear-gradient(135deg, #f0f0f0 0%, #e0e0e0 100%);
+    border: 2px dashed #888;
+}
+
+.card.face-down::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: repeating-linear-gradient(
+        45deg,
+        transparent,
+        transparent 5px,
+        rgba(0, 0, 0, 0.05) 5px,
+        rgba(0, 0, 0, 0.05) 10px
+    );
+    border-radius: 6px;
+    pointer-events: none;
+}
+
+.card-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) rotate(-30deg);
+    background-color: rgba(255, 68, 68, 0.9);
+    color: white;
+    padding: 3px 10px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: bold;
+    z-index: 10;
+    box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 .score {

@@ -15,6 +15,11 @@ class BlackjackGame {
         this.splitHands = [];
         this.currentSplitIndex = -1;
         
+        this.totalWins = 0;
+        this.totalLosses = 0;
+        this.totalPushes = 0;
+        this.totalGames = 0;
+        
         this.init();
     }
     
@@ -138,9 +143,6 @@ class BlackjackGame {
         
         this.render();
         
-        this.canSplit = this.canSplitHand(this.dealer.hand);
-        this.updateSplitButton();
-        
         if (this.dealer.isBlackjack) {
             this.dealer.status = 'blackjack';
             this.gamePhase = 'gameover';
@@ -157,9 +159,11 @@ class BlackjackGame {
             return;
         }
         
-        this.gamePhase = 'dealerTurn';
-        this.updateGameStatus('你的回合 - 请选择要牌、停止或分牌（如果可用）');
-        this.updateButtons(true);
+        this.gamePhase = 'aiTurn';
+        this.updateGameStatus('AI闲家回合...');
+        this.updateButtons(false);
+        this.currentAiIndex = 0;
+        this.processNextAi();
         this.render();
     }
     
@@ -211,11 +215,10 @@ class BlackjackGame {
         }
         
         this.dealer.status = 'stand';
-        this.gamePhase = 'aiTurn';
-        this.updateGameStatus('AI玩家回合...');
+        this.gamePhase = 'gameover';
+        this.updateGameStatus('游戏结束，正在结算...');
         this.updateButtons(false);
-        this.currentAiIndex = 0;
-        this.processNextAi();
+        this.determineWinners();
         this.render();
     }
     
@@ -259,11 +262,10 @@ class BlackjackGame {
         
         if (this.currentSplitIndex >= this.splitHands.length) {
             this.currentSplitIndex = -1;
-            this.gamePhase = 'aiTurn';
-            this.updateGameStatus('AI玩家回合...');
+            this.gamePhase = 'gameover';
+            this.updateGameStatus('游戏结束，正在结算...');
             this.updateButtons(false);
-            this.currentAiIndex = 0;
-            this.processNextAi();
+            this.determineWinners();
             return;
         }
         
@@ -282,8 +284,11 @@ class BlackjackGame {
     
     processNextAi() {
         if (this.currentAiIndex >= this.aiPlayers.length) {
-            this.gamePhase = 'gameover';
-            this.determineWinners();
+            this.gamePhase = 'dealerTurn';
+            this.updateGameStatus('你的回合 - 请选择要牌、停止或分牌（如果可用）');
+            this.canSplit = this.canSplitHand(this.dealer.hand);
+            this.updateSplitButton();
+            this.updateButtons(true);
             this.render();
             return;
         }
@@ -378,104 +383,138 @@ class BlackjackGame {
         const dealerBlackjack = this.dealer.isBlackjack;
         
         let result = '';
+        let totalRoundWins = 0;
+        let totalRoundLosses = 0;
+        let totalRoundPushes = 0;
         
         if (this.splitHands.length > 0) {
             for (let i = 0; i < this.splitHands.length; i++) {
                 const splitHand = this.splitHands[i];
                 const aiResults = [];
+                let handWins = 0;
+                let handLosses = 0;
+                let handPushes = 0;
                 
                 for (let ai of this.aiPlayers) {
-                    const aiResult = this.compareHands(splitHand, ai, dealerBust);
+                    const aiResult = this.compareHands(splitHand, ai);
                     aiResults.push({ ai: ai, result: aiResult });
                     
                     if (aiResult === 'dealer') {
                         ai.status = 'lose';
+                        handWins++;
+                        totalRoundWins++;
                     } else if (aiResult === 'player') {
                         ai.status = 'win';
+                        handLosses++;
+                        totalRoundLosses++;
                     } else {
                         ai.status = 'push';
+                        handPushes++;
+                        totalRoundPushes++;
                     }
                 }
                 
                 let handResult = '';
                 if (splitHand.status === 'bust') {
-                    handResult = `第${i + 1}手牌爆牌，输了！`;
-                    splitHand.result = 'lose';
+                    handResult = `第${i + 1}手牌：赢${handWins}，输${handLosses}，平${handPushes}`;
+                    splitHand.result = handWins > handLosses ? 'win' : (handLosses > handWins ? 'lose' : 'push');
                 } else if (dealerBlackjack) {
-                    handResult = `第${i + 1}手牌：庄家Blackjack，你输了！`;
-                    splitHand.result = 'lose';
+                    handResult = `第${i + 1}手牌：庄家Blackjack，赢${handWins}，输${handLosses}，平${handPushes}`;
+                    splitHand.result = handWins > handLosses ? 'win' : (handLosses > handWins ? 'lose' : 'push');
                 } else if (dealerBust) {
-                    handResult = `第${i + 1}手牌：AI爆牌，你赢了！`;
-                    splitHand.result = 'win';
+                    handResult = `第${i + 1}手牌：赢${handWins}，输${handLosses}，平${handPushes}`;
+                    splitHand.result = handWins > handLosses ? 'win' : (handLosses > handWins ? 'lose' : 'push');
                 } else {
-                    const wins = aiResults.filter(r => r.result === 'dealer').length;
-                    const losses = aiResults.filter(r => r.result === 'player').length;
-                    const pushes = aiResults.filter(r => r.result === 'push').length;
-                    
-                    handResult = `第${i + 1}手牌：赢${wins}，输${losses}，平${pushes}`;
-                    splitHand.result = wins > losses ? 'win' : (losses > wins ? 'lose' : 'push');
+                    handResult = `第${i + 1}手牌：赢${handWins}，输${handLosses}，平${handPushes}`;
+                    splitHand.result = handWins > handLosses ? 'win' : (handLosses > handWins ? 'lose' : 'push');
                 }
                 
                 result += handResult + ' ';
             }
         } else {
-            if (dealerBlackjack) {
-                result = 'Blackjack！';
-            } else if (dealerBust) {
-                result = '你爆牌了，所有AI赢！';
-            } else {
-                const aiResults = [];
+            let gameWins = 0;
+            let gameLosses = 0;
+            let gamePushes = 0;
+            
+            const aiResults = [];
+            
+            for (let ai of this.aiPlayers) {
+                const aiResult = this.compareHands(this.dealer, ai);
+                aiResults.push({ ai: ai, result: aiResult });
                 
-                for (let ai of this.aiPlayers) {
-                    const aiResult = this.compareHands(this.dealer, ai, dealerBust);
-                    aiResults.push({ ai: ai, result: aiResult });
-                    
-                    if (aiResult === 'dealer') {
-                        ai.status = 'lose';
-                    } else if (aiResult === 'player') {
-                        ai.status = 'win';
-                    } else {
-                        ai.status = 'push';
-                    }
+                if (aiResult === 'dealer') {
+                    ai.status = 'lose';
+                    gameWins++;
+                    totalRoundWins++;
+                } else if (aiResult === 'player') {
+                    ai.status = 'win';
+                    gameLosses++;
+                    totalRoundLosses++;
+                } else {
+                    ai.status = 'push';
+                    gamePushes++;
+                    totalRoundPushes++;
                 }
-                
-                const wins = aiResults.filter(r => r.result === 'dealer').length;
-                const losses = aiResults.filter(r => r.result === 'player').length;
-                const pushes = aiResults.filter(r => r.result === 'push').length;
-                
-                result = `游戏结束！赢: ${wins}, 输: ${losses}, 平: ${pushes}`;
             }
+            
+            if (dealerBlackjack) {
+                result = `Blackjack！赢: ${gameWins}, 输: ${gameLosses}, 平: ${gamePushes}`;
+            } else if (dealerBust) {
+                result = `游戏结束！赢: ${gameWins}, 输: ${gameLosses}, 平: ${gamePushes}`;
+            } else {
+                result = `游戏结束！赢: ${gameWins}, 输: ${gameLosses}, 平: ${gamePushes}`;
+            }
+        }
+        
+        this.totalGames++;
+        this.totalWins += totalRoundWins;
+        this.totalLosses += totalRoundLosses;
+        this.totalPushes += totalRoundPushes;
+        
+        this.updateStats();
+        
+        if (this.totalGames === 5) {
+            setTimeout(() => {
+                alert('庄家总是输少赢多，我们作为闲家，几乎不可能从赌场盈利。');
+            }, 500);
         }
         
         this.updateGameStatus(result);
     }
     
-    compareHands(dealerHand, player, dealerBust) {
+    updateStats() {
+        document.getElementById('total-wins').textContent = this.totalWins;
+        document.getElementById('total-losses').textContent = this.totalLosses;
+        document.getElementById('total-pushes').textContent = this.totalPushes;
+        document.getElementById('total-games').textContent = this.totalGames;
+    }
+    
+    compareHands(dealerHand, player) {
         const dealerScore = dealerHand.score;
         const playerScore = player.score;
-        const playerBlackjack = player.isBlackjack;
+        const dealerBust = dealerScore > 21;
+        const playerBust = playerScore > 21;
         
-        if (playerBlackjack) {
-            return 'player';
+        if (dealerBust && playerBust) {
+            return 'push';
+        }
+        
+        if (dealerScore === 21 && playerScore === 21) {
+            return 'push';
         }
         
         if (dealerBust) {
-            if (playerScore > 21) {
-                return 'push';
-            }
-            return 'dealer';
-        }
-        
-        if (playerScore > 21) {
-            return 'dealer';
-        }
-        
-        if (dealerScore > playerScore) {
-            return 'dealer';
-        } else if (dealerScore < playerScore) {
             return 'player';
+        }
+        
+        if (playerBust) {
+            return 'dealer';
+        }
+        
+        if (dealerScore >= playerScore) {
+            return 'dealer';
         } else {
-            return 'push';
+            return 'player';
         }
     }
     
@@ -510,11 +549,14 @@ class BlackjackGame {
         this.render();
     }
     
-    renderCard(card, hidden = false) {
+    renderCard(card, hidden = false, isFaceDown = false) {
         const cardDiv = document.createElement('div');
-        cardDiv.className = `card ${hidden ? 'hidden' : (card.isRed ? 'red' : 'black')}`;
         
-        if (!hidden) {
+        if (hidden) {
+            cardDiv.className = 'card hidden';
+        } else {
+            cardDiv.className = `card ${card.isRed ? 'red' : 'black'} ${isFaceDown ? 'face-down' : 'face-up'}`;
+            
             const topDiv = document.createElement('div');
             topDiv.className = 'top';
             topDiv.textContent = `${card.value}${card.suit}`;
@@ -530,18 +572,26 @@ class BlackjackGame {
             cardDiv.appendChild(topDiv);
             cardDiv.appendChild(middleDiv);
             cardDiv.appendChild(bottomDiv);
+            
+            if (isFaceDown) {
+                const label = document.createElement('div');
+                label.className = 'card-label';
+                label.textContent = '暗牌';
+                cardDiv.appendChild(label);
+            }
         }
         
         return cardDiv;
     }
     
-    renderHand(handElement, hand, hideFirst = false) {
+    renderHand(handElement, hand, hideFirst = false, markFaceDown = false) {
         handElement.innerHTML = '';
         
         for (let i = 0; i < hand.length; i++) {
             const card = hand[i];
             const hidden = hideFirst && i === 1;
-            handElement.appendChild(this.renderCard(card, hidden));
+            const isFaceDown = markFaceDown && i === 1;
+            handElement.appendChild(this.renderCard(card, hidden, isFaceDown));
         }
     }
     
@@ -580,15 +630,15 @@ class BlackjackGame {
             
             dealerScoreElement.textContent = '分牌模式';
         } else {
-            const shouldHideFirstCard = this.gamePhase === 'dealerTurn' && 
-                                        this.aiPlayers.some(ai => !ai.isBlackjack && ai.status !== 'blackjack');
+            const markSecondCardAsFaceDown = (this.gamePhase === 'aiTurn' || this.gamePhase === 'dealerTurn') && this.dealer.hand.length >= 2;
             
-            this.renderHand(dealerHandElement, this.dealer.hand, shouldHideFirstCard);
+            this.renderHand(dealerHandElement, this.dealer.hand, false, markSecondCardAsFaceDown);
             
-            if (shouldHideFirstCard && this.dealer.hand.length >= 1) {
+            if (markSecondCardAsFaceDown) {
                 const visibleCard = this.dealer.hand[0];
+                const faceDownCard = this.dealer.hand[1];
                 const visibleScore = this.calculateScore([visibleCard]);
-                dealerScoreElement.textContent = `明牌点数: ${visibleScore}`;
+                dealerScoreElement.textContent = `明牌: ${visibleCard.value}${visibleCard.suit} (${visibleScore}点) | 暗牌: ${faceDownCard.value}${faceDownCard.suit} | 总计: ${this.dealer.score}点`;
             } else {
                 dealerScoreElement.textContent = `点数: ${this.dealer.score}`;
             }
